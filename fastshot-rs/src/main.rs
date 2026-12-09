@@ -3,6 +3,7 @@
 //! New in this edition: persistent window locking (`lock`) with automatic
 //! re-acquisition by title, and reliable capture of minimized windows.
 
+mod bench;
 mod capture;
 mod lock;
 mod png;
@@ -12,7 +13,6 @@ mod win32;
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-use std::time::Instant;
 
 use capture::{capture_region, capture_screen, capture_window, copy_to_clipboard, screen_info, CaptureError, Frame};
 use win32::{enable_dpi_awareness, find_window, list_windows, window_title, HWND};
@@ -94,7 +94,7 @@ fn help() {
     println!("  status              Show the current lock state");
     println!("  windows             List visible titled windows");
     println!("  info                Print screen/monitor geometry");
-    println!("  bench               Benchmark PNG encoding");
+    println!("  bench [N]           Benchmark capture pipeline (N samples, default 10)");
     println!("  version             Print version");
     println!();
     println!("CAPTURE OPTIONS (screen/region/window):");
@@ -181,27 +181,8 @@ fn run() -> Result<(), String> {
             Ok(())
         }
         "bench" => {
-            let w = 1920usize;
-            let h = 1080usize;
-            let mut pixels = Vec::with_capacity(w * h * 3);
-            for y in 0..h {
-                for x in 0..w {
-                    pixels.push(((x * 7) & 0xFF) as u8);
-                    pixels.push(((y * 3) & 0xFF) as u8);
-                    pixels.push(((x + y) & 0xFF) as u8);
-                }
-            }
-            let mut best = f64::MAX;
-            let mut best_len = 0usize;
-            for _ in 0..3 {
-                let t = Instant::now();
-                let out = png::encode_png(w as u32, h as u32, &pixels, false)
-                    .map_err(|e| e.to_string())?;
-                best_len = out.len();
-                best = best.min(t.elapsed().as_secs_f64());
-            }
-            println!("png_encode {}x{}: {:.4}s best of 3 (out={} bytes)", w, h, best, best_len);
-            Ok(())
+            let iters = rest.first().and_then(|s| s.parse::<usize>().ok()).unwrap_or(10);
+            bench::run(iters)
         }
         "lock" => {
             let mut opts = Options::default();

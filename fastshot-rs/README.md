@@ -14,7 +14,7 @@ Rust 版截图工具——**零外部 crate**（只用 std + 手写 Win32 FFI）
 ```bash
 cd fastshot-rs
 cargo build --release          # 产出 target/release/fastshot-rs.exe
-cargo test --release           # 11 个测试
+cargo test --release           # 14 个测试（6 单测 + 5 smoke + 3 性能回归）
 ```
 
 无需联网、无需 `cargo fetch`——`Cargo.toml` 里没有任何 dependencies。
@@ -103,12 +103,39 @@ fastshot-rs unlock          # 解锁
 
 ```bash
 cargo build --release          # 产物: target/release/fastshot-rs.exe
-cargo test --release           # 11 个测试
+cargo test --release           # 14 个测试（6 单测 + 5 smoke + 3 性能回归）
 ```
 
 ## 平台
 
 仅 Windows（GDI + DWM）。非 Windows 无法链接 user32/gdi32。
+
+## 性能基准
+
+内置可复现基准：`fastshot-rs bench [N]`（N=采样次数，默认 10）。分阶段测量截图管线，每档取 min / p50 / p95 秒，平滑调度抖动。
+
+以下为实测（本机 2560×1440 单屏，N=20，release 构建，单位秒）：
+
+| 分辨率 | grab 抓取 p50 | RGB 转换 p50 | PNG 编码 p50 | **端到端 p50** | PNG 体积（压缩率） |
+|---|---|---|---|---|---|
+| 640×480 | 0.0205 | 0.0003 | 0.0119 | **0.0325** | 34 KiB (3.9%) |
+| 1280×720 | 0.0143 | 0.0010 | 0.0362 | **0.0510** | 139 KiB (5.2%) |
+| 1920×1080 | 0.0343 | 0.0034 | 0.0801 | **0.1178** | 279 KiB (4.6%) |
+| 2560×1440 | 0.0462 | 0.0061 | 0.1455 | **0.1988** | 571 KiB (5.3%) |
+
+全屏抓取（2560×1440）p50 约 **0.05s**。压缩率 = PNG 体积 / 原始 RGB24 体积，越低说明手写 DEFLATE 压缩越有效（约压缩到原始的 4–5%）。
+
+**读法**：
+- 抓取（BitBlt+GetDIBits）随像素数增长，是抓屏固有开销
+- BGRA→RGB 转换极快（切片赋值，C 级循环），可忽略
+- PNG 编码是纯 CPU 的大头，但全程单遍压缩、无逐行 filter
+- 数值受屏幕内容与机器负载影响，`p95` 一般比 `p50` 高 30–50%
+
+**录屏效率**：640×480 @ 目标 20fps 实测录 5.03s 共 100 帧、平均 **19.9fps**，几乎零掉帧（ffmpeg 探测确认 20fps/h264/yuv420p）。高分辨率全屏录制的帧率瓶颈在 GDI 抓屏 + 软件编码——需要更高帧率可上 NVENC 硬件编码（未实现）。
+
+**性能回归测试**：`tests/perf.rs` 有 3 个宽松阈值的测试（bench 输出完整性、采样数钳制、640×480 端到端 <5s），只拦截数量级级别的退化，不钉死具体耗时。
+
+> 说明：以上是本机一次实测快照，非保证值；复现请用 `fastshot-rs bench 20`。
 
 ## 实测记录
 

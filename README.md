@@ -24,6 +24,7 @@ fastshot-rs.exe screen                      # 全屏截图
 fastshot-rs.exe lock --title "文件资源管理器"  # 锁定窗口
 fastshot-rs.exe window -o a.png             # 截锁定窗口（最小化也能截）
 fastshot-rs.exe record screen --fps 30 -o screen.mp4   # 录屏，按 Q/Esc 停
+fastshot-rs.exe bench 20                 # 性能基准（多分辨率、分阶段计时）
 ```
 
 ### Python 版
