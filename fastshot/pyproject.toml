@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fastshot"
+version = "0.1.0"
+description = "Fast, dependency-free Windows screenshot CLI (GDI + ctypes, no Pillow)"
+requires-python = ">=3.10"
+
+[project.scripts]
+fastshot = "fastshot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"

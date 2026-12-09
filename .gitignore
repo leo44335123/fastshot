@@ -1,0 +1,27 @@
+# WorkBuddy project data (memory, identity, session state)
+.workbuddy/
+
+# Rust build artifacts
+fastshot-rs/target/
+
+# Test/generated media (screenshots, recordings, decoded frames)
+fastshot/shots/
+fastshot-rs/shots/
+*.mp4
+*.png
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Rust / editor / OS
+*.rs.bk
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

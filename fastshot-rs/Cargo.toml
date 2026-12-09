@@ -1,0 +1,10 @@
+[package]
+name = "fastshot-rs"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fastshot-rs"
+path = "src/main.rs"
+
+[dependencies]
